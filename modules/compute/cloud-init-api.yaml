@@ -1,0 +1,36 @@
+#cloud-config
+package_update: true
+packages:
+  - python3
+
+write_files:
+  - path: /opt/api-server.py
+    permissions: '0755'
+    content: |
+      from http.server import HTTPServer, BaseHTTPRequestHandler
+
+      class Handler(BaseHTTPRequestHandler):
+          def do_GET(self):
+              self.send_response(200)
+              self.end_headers()
+              self.wfile.write(b"Hello from API VM")
+
+      HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+
+  - path: /etc/systemd/system/api-server.service
+    content: |
+      [Unit]
+      Description=Simple API Server
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/bin/python3 /opt/api-server.py
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable api-server
+  - systemctl start api-server

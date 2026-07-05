@@ -1,0 +1,8 @@
+.terraform/
+*.tfvars
+*.tfstate
+*.tfstate.*
+*.hcl
+plan.md
+notes.md
+Test/

@@ -1,0 +1,32 @@
+#cloud-config
+package_update: true
+packages:
+  - nginx
+
+write_files:
+  - path: /var/www/html/index.html
+    content: |
+      Hello from VM-NGINX-01
+
+  - path: /etc/nginx/sites-available/default
+    content: |
+      server {
+          listen 80 default_server;
+          listen [::]:80 default_server;
+
+          location / {
+              return 200 "Hello from Nginx VM\n";
+          }
+
+          location /api/ {
+              proxy_pass http://10.10.2.20:8080/;
+          }
+
+          location /health {
+              return 200 "nginx healthy\n";
+          }
+      }
+
+runcmd:
+  - systemctl restart nginx
+  - systemctl enable nginx
