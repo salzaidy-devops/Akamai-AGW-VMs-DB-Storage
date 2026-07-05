@@ -20,3 +20,10 @@ output "private_ips" {
     key => nic.private_ip_address
   }
 }
+
+output "principal_ids" {
+  value = {
+    for key, vm in azurerm_linux_virtual_machine.this :
+    key => vm.identity[0].principal_id
+  }
+}

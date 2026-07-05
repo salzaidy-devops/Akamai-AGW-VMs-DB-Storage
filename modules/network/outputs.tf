@@ -4,6 +4,11 @@ output "vnet" {
   value       = azurerm_virtual_network.this
 }
 
+output "vnet_id" {
+  description = "ID of the virtual network."
+  value = azurerm_virtual_network.this.id
+}
+
 output "app_gateway_subnet_id" {
   description = "ID of the Application Gateway subnet."
   value       = azurerm_subnet.app_gateway.id
@@ -27,6 +32,12 @@ output "postgresql_subnet_id" {
 output "postgresql_private_dns_zone_id" {
   description = "ID of the PostgreSQL private DNS zone."
   value       = azurerm_private_dns_zone.postgresql.id
+}
+
+
+output "blob_private_dns_zone_id" {
+  description = "ID of the Blob private DNS zone."
+  value = azurerm_private_dns_zone.blob.id
 }
 
 # output "subnet_ids" {

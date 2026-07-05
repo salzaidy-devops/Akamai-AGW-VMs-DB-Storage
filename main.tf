@@ -5,6 +5,9 @@ resource "azurerm_resource_group" "vm_rg" {
   tags     = local.context
 }
 
+#=========================================================
+# Network Resources
+#=========================================================
 
 module "network" {
   source = "./modules/network"
@@ -18,7 +21,9 @@ module "network" {
 
 }
 
-
+#=========================================================
+# Compute Resources
+#=========================================================
 
 module "compute" {
   source  = "./modules/compute"
@@ -34,13 +39,16 @@ module "compute" {
   }
 }
 
+#=========================================================
+# PostgreSQL Resources
+#=========================================================
 
 resource "azurerm_postgresql_flexible_server" "this" {
   name                = "psql-swm-lab-eastus2-private"
   resource_group_name = azurerm_resource_group.vm_rg.name
   location            = var.location
 
-  version                = "16"
+  version    = "16"
   sku_name   = "B_Standard_B1ms"
   storage_mb = 32768
 
@@ -53,12 +61,18 @@ resource "azurerm_postgresql_flexible_server" "this" {
 
   backup_retention_days = 7
 
-    public_network_access_enabled = false
+  public_network_access_enabled = false
 
+
+  lifecycle {
+    ignore_changes = [
+      zone
+    ]
+  }
   depends_on = [
     module.network
   ]
-  
+
 }
 
 resource "azurerm_postgresql_flexible_server_database" "swmdb" {
@@ -67,6 +81,58 @@ resource "azurerm_postgresql_flexible_server_database" "swmdb" {
   charset   = "UTF8"
   collation = "en_US.utf8"
 }
+
+
+#=========================================================
+# Storage blob Resources
+#=========================================================
+
+resource "azurerm_storage_account" "firmware" {
+  name                     = "stswmlabfirmware01"
+  resource_group_name      = azurerm_resource_group.vm_rg.name
+  location                 = var.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+
+  allow_nested_items_to_be_public = false
+  public_network_access_enabled   = false
+}
+
+resource "azurerm_storage_container" "firmware" {
+  name                  = "firmware"
+  storage_account_id    = azurerm_storage_account.firmware.id
+  container_access_type = "private"
+}
+
+
+resource "azurerm_private_endpoint" "blob" {
+  name                = "pe-stswmlabfirmware01-blob"
+  location            = var.location
+  resource_group_name = azurerm_resource_group.vm_rg.name
+  subnet_id           = module.network.private_endpoints_subnet_id
+
+  private_service_connection {
+    name                           = "psc-stswmlabfirmware01-blob"
+    private_connection_resource_id = azurerm_storage_account.firmware.id
+    subresource_names              = ["blob"]
+    is_manual_connection           = false
+  }
+
+  private_dns_zone_group {
+    name = "blob-dns-zone-group"
+
+    private_dns_zone_ids = [
+      module.network.blob_private_dns_zone_id
+      # azurerm_private_dns_zone.blob.id
+    ]
+  }
+}
+
+# resource "azurerm_role_assignment" "swm_blob_contributor" {
+#   scope                = azurerm_storage_account.firmware.id
+#   role_definition_name = "Storage Blob Data Contributor"
+#   principal_id         = module.compute.principal_ids["swm"]
+# }
 
 /*
 

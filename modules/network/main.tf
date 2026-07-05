@@ -82,7 +82,7 @@ resource "azurerm_subnet" "postgresql" {
 
 
 #=========================================================
-# Private DNS zone
+# Private DNS zone for PostgreSQL
 #=========================================================
 
 resource "azurerm_private_dns_zone" "postgresql" {
@@ -94,6 +94,23 @@ resource "azurerm_private_dns_zone_virtual_network_link" "postgresql" {
   name                  = "pdns-postgres-vnet-link"
   resource_group_name   = var.resource_group_name
   private_dns_zone_name = azurerm_private_dns_zone.postgresql.name
+  virtual_network_id    = azurerm_virtual_network.this.id
+}
+
+
+#=========================================================
+# Private DNS zone for Private Endpoints (Blob Storage)
+#=========================================================
+
+resource "azurerm_private_dns_zone" "blob" {
+  name                = "privatelink.blob.core.windows.net"
+  resource_group_name = var.resource_group_name
+}
+
+resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
+  name                  = "pdns-blob-vnet-link"
+  resource_group_name   = var.resource_group_name
+  private_dns_zone_name = azurerm_private_dns_zone.blob.name
   virtual_network_id    = azurerm_virtual_network.this.id
 }
 

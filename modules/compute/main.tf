@@ -60,6 +60,10 @@ resource "azurerm_linux_virtual_machine" "this" {
     disk_size_gb         = each.value.os_disk.disk_size_gb
   }
 
+  identity {
+    type = "SystemAssigned"
+  }
+
 #   custom_data = each.value.custom_data == "nginx" ? base64encode(templatefile("${path.module}/cloud-init-nginx.yaml", {})) : each.value.custom_data == "api" ? base64encode(templatefile("${path.module}/cloud-init-api.yaml", {})) : null
 
   tags = each.value.tags
