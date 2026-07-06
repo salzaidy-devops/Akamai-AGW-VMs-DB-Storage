@@ -16,6 +16,10 @@ variable "key_vault_name" {
   type = string
 }
 
+variable "vm_principal_ids" {
+  type = map(string)
+}
+
 # variable "private_endpoints_subnet_id" {
 #   type = string
 # }

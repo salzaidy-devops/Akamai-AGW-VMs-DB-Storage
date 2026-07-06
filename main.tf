@@ -98,6 +98,8 @@ module "keyvault" {
   tenant_id      = data.azurerm_client_config.current.tenant_id
   key_vault_name = local.names.key_vault
 
+  vm_principal_ids = module.compute.principal_ids
+
   # vnet_id                     = module.network.vnet_id
   # private_endpoints_subnet_id = module.network.private_endpoints_subnet_id
 
