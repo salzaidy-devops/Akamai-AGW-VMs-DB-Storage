@@ -73,8 +73,7 @@ resource "azurerm_subnet" "postgresql" {
       name = "Microsoft.DBforPostgreSQL/flexibleServers"
 
       actions = [
-        "Microsoft.Network/virtualNetworks/subnets/join/action",
-        "Microsoft.Network/virtualNetworks/subnets/prepareNetworkPolicies/action"
+        "Microsoft.Network/virtualNetworks/subnets/join/action"
       ]
     }
   }

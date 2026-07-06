@@ -1,3 +1,4 @@
+data "azurerm_client_config" "current" {}
 
 resource "azurerm_resource_group" "vm_rg" {
   name     = "${local.context.project}-vm-rg-v2"
@@ -39,94 +40,70 @@ module "compute" {
   }
 }
 
+
 #=========================================================
 # PostgreSQL Resources
 #=========================================================
 
-resource "azurerm_postgresql_flexible_server" "this" {
-  name                = "psql-swm-lab-eastus2-private"
-  resource_group_name = azurerm_resource_group.vm_rg.name
-  location            = var.location
+module "postgresql" {
+  source  = "./modules/postgresql"
+  context = local.context
 
-  version    = "16"
-  sku_name   = "B_Standard_B1ms"
-  storage_mb = 32768
+  location                       = var.location
+  resource_group_name            = azurerm_resource_group.vm_rg.name
+  postgresql_subnet_id           = module.network.postgresql_subnet_id
+  postgresql_private_dns_zone_id = module.network.postgresql_private_dns_zone_id
 
-  administrator_login    = "swmadmin"
-  administrator_password = "YourStrongPasswordHere!"
-
-
-  delegated_subnet_id = module.network.postgresql_subnet_id
-  private_dns_zone_id = module.network.postgresql_private_dns_zone_id
-
-  backup_retention_days = 7
-
-  public_network_access_enabled = false
-
-
-  lifecycle {
-    ignore_changes = [
-      zone
-    ]
-  }
+  # postgresql module variables = root module variables
+  # postgresql_pattern = var.postgresql_pattern
   depends_on = [
     module.network
   ]
 
-}
 
-resource "azurerm_postgresql_flexible_server_database" "swmdb" {
-  name      = "swmdb"
-  server_id = azurerm_postgresql_flexible_server.this.id
-  charset   = "UTF8"
-  collation = "en_US.utf8"
 }
-
 
 #=========================================================
 # Storage blob Resources
 #=========================================================
 
-resource "azurerm_storage_account" "firmware" {
-  name                     = "stswmlabfirmware01"
-  resource_group_name      = azurerm_resource_group.vm_rg.name
-  location                 = var.location
-  account_tier             = "Standard"
-  account_replication_type = "LRS"
+module "storage" {
+  source  = "./modules/storage"
+  context = local.context
 
-  allow_nested_items_to_be_public = false
-  public_network_access_enabled   = false
+  location                    = var.location
+  resource_group_name         = azurerm_resource_group.vm_rg.name
+  vnet_id                     = module.network.vnet_id
+  private_endpoints_subnet_id = module.network.private_endpoints_subnet_id
+  blob_private_dns_zone_id    = module.network.blob_private_dns_zone_id
+
+  # storage module variables = root module variables
+  # storage_pattern = var.storage_pattern
+
 }
 
-resource "azurerm_storage_container" "firmware" {
-  name                  = "firmware"
-  storage_account_id    = azurerm_storage_account.firmware.id
-  container_access_type = "private"
-}
+#=========================================================
+# Key Vault Resources
+#=========================================================
 
+module "keyvault" {
 
-resource "azurerm_private_endpoint" "blob" {
-  name                = "pe-stswmlabfirmware01-blob"
+  source = "./modules/keyvault"
+
+  context = local.context
+
   location            = var.location
   resource_group_name = azurerm_resource_group.vm_rg.name
-  subnet_id           = module.network.private_endpoints_subnet_id
 
-  private_service_connection {
-    name                           = "psc-stswmlabfirmware01-blob"
-    private_connection_resource_id = azurerm_storage_account.firmware.id
-    subresource_names              = ["blob"]
-    is_manual_connection           = false
-  }
+  tenant_id      = data.azurerm_client_config.current.tenant_id
+  key_vault_name = local.names.key_vault
 
-  private_dns_zone_group {
-    name = "blob-dns-zone-group"
+  # vnet_id                     = module.network.vnet_id
+  # private_endpoints_subnet_id = module.network.private_endpoints_subnet_id
 
-    private_dns_zone_ids = [
-      module.network.blob_private_dns_zone_id
-      # azurerm_private_dns_zone.blob.id
-    ]
-  }
+  # keyvault_pattern = var.keyvault_pattern
 }
+
 
 # resource "azurerm_role_assignment" "swm_blob_contributor" {
 #   scope                = azurerm_storage_account.firmware.id
